@@ -1,0 +1,95 @@
+================================================================================
+ dsh-auto-upgrade v1.1.0 —— 三步安装与快速上手（INSTALL）
+ 插件：@duma520/dsh-auto-upgrade · 作者：duma520 · 许可：MIT
+ 仓库：https://github.com/duma520/dsh-auto-upgrade
+================================================================================
+
+【它是什么】
+给 DeepSeek Harness（DSH）桌面端装上一套自动升级流水线：
+发现官方新版 → 校验（大小 / SHA512 / 数字签名）→ 备份 → 静默安装 → 重启
+→ 升级全局 CLI 与官方插件 → 逐项终验；支持一键回滚到升级前版本。
+仅面向 Windows；要求 DSH 桌面端 + 可用的 Node.js（运行测试需要 Node ≥ 22）。
+
+--------------------------------------------------------------------------------
+一、准备文件
+--------------------------------------------------------------------------------
+1. 从 GitHub Release 下载 dsh-auto-upgrade-v1.1.0.zip 并解压，得到目录：
+       dsh-auto-upgrade-v1.1.0\
+   里面有：package.json、cordis.patch.yml、lib\、scripts\、README.md、
+   INSTALL.txt、LICENSE、软件升级迭代记录.md、避坑指南.md。
+   （zip 不含 scaffold\ 与 version\；如需跑回归测试，请 clone 仓库。）
+2. 把解压后的目录放到一个固定位置，并确保当前用户对其可读。
+   下文用 <插件目录> 代指这个解压后的目录完整路径。
+   例：D:\DSH-PLUGINS\dsh-auto-upgrade-v1.1.0
+   注意：路径里尽量不要带中文或空格，PowerShell 脚本对引号很敏感。
+
+--------------------------------------------------------------------------------
+二、三步安装
+--------------------------------------------------------------------------------
+【第一步】在 DSH profile 里登记依赖与 bundle
+  用记事本 / VS Code 打开：
+      %USERPROFILE%\.dsh\profiles\desktop\package.json
+
+  1) 在 "dependencies" 里加一行（<插件目录> 换成你的实际路径，用正斜杠 / 或双反斜杠 \\）：
+         "@duma520/dsh-auto-upgrade": "link:<插件目录>"
+
+  2) 在 "dsh": { "profile": { "bundles": [ ... ] } } 数组末尾加一项：
+         "@duma520/dsh-auto-upgrade"
+
+  保存文件。
+
+【第二步】建立 node_modules 联接（junction）
+  以当前用户打开 PowerShell（不需要管理员），执行（把两处 <插件目录> 换成你的实际路径）：
+
+    New-Item -ItemType Junction `
+      -Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\@duma520\dsh-auto-upgrade" `
+      -Target "<插件目录>"
+
+  说明：如果 node_modules\@duma520 目录不存在，先建：New-Item -ItemType Directory -Force "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\@duma520"
+  验证：Test-Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\@duma520\dsh-auto-upgrade\package.json" 应返回 True。
+
+【第三步】重启 DSH 并确认已加载
+  1. 完全退出 DSH 桌面端后重新启动（或在 DSH 里用 dsh-restart 插件重启）。
+  2. 打开「设置」→ 左侧应出现「DSH 自动升级」分区。
+  3. 在配置里把 installDir / backupRoot 改成本机实际路径：
+        installDir  桌面端安装目录（如 D:\Apps\DeepSeek Harness）
+        backupRoot  升级备份根目录（需可写、空间充足，如 D:\DSH\backup）
+     插件数据目录固定为：%USERPROFILE%\.dsh\dsh-auto-upgrade\
+  4. 如果设置页没有出现「DSH 自动升级」分区，见「避坑指南.md」第 1 条。
+
+--------------------------------------------------------------------------------
+三、快速上手（默认配置下的行为）
+--------------------------------------------------------------------------------
+- 插件加载 25 秒后自动检查官方 stable feed，之后每 6 小时检查一次。
+- 只有 feed 为 100% 全量（stagingPercentage >= 100 或缺失）且所有会话空闲时，
+  才会自动下载、校验、备份、安装并重启；灰度版本只提示，不自动装。
+- 面板按钮：
+    「检查并升级」——立即检查；发现新版时忽略灰度限制直接升级（仍会等会话空闲）。
+    「取消」——取消等待空闲 / 下载 / 校验 / 备份阶段（安装程序已启动后不能取消）。
+    「回滚到升级前版本」——用最近一次升级备份还原桌面端并重启。
+- 所有开关改完立即落盘（没有「保存」按钮），配置文件：
+    %USERPROFILE%\.dsh\dsh-auto-upgrade\config.json
+
+--------------------------------------------------------------------------------
+四、升级前请确认
+--------------------------------------------------------------------------------
+- installDir、backupRoot 已改成你机器上的实际路径（代码内置默认只是示例）。
+- 机器能访问：https://download.deepseek.com/dsh-desk/feeds/win-x64/ 以及 npm registry。
+- 升级期间不要手动杀 DSH 进程；脚本会自己等 20 秒再关进程。
+- 想只看提示不自动装：把「自动安装并重启」关掉（autoInstall=false）。
+
+--------------------------------------------------------------------------------
+五、验证安装是否成功（可选）
+--------------------------------------------------------------------------------
+- 设置页出现「DSH 自动升级」分区，顶部显示当前版本与进度条。
+- 检查 %USERPROFILE%\.dsh\dsh-auto-upgrade\config.json 与 state.json 已生成。
+- 常见问题与排错见同目录的「避坑指南.md」与 README.md「排错手册」。
+
+--------------------------------------------------------------------------------
+六、卸载
+--------------------------------------------------------------------------------
+1. 退出 DSH。
+2. 从 profile 的 package.json 里删除依赖行与 bundles 里的 @duma520/dsh-auto-upgrade。
+3. 删除 node_modules\@duma520\dsh-auto-upgrade 联接与 <插件目录>。
+4. 可选：删除数据目录 %USERPROFILE%\.dsh\dsh-auto-upgrade\ 与备份目录下的旧备份。
+================================================================================

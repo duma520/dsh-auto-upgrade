@@ -1,0 +1,46 @@
+{
+  "name": "@duma520/dsh-auto-upgrade",
+  "version": "1.1.0",
+  "private": true,
+  "description": "DSH 自动升级插件：检查官方 stable feed，仅在 100% 全量时自动下载校验、备份、静默安装并重启，重启后自动升级全局 CLI 与官方插件。",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "scripts",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "auto-upgrade"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.0.5 || ~4.1.0 || ~4.2.0",
+    "@deepseek-ai/schemastery": "~3.18.5 || ~3.19.0"
+  },
+  "scripts": {
+    "test": "node scaffold/test_core.mjs"
+  }
+}

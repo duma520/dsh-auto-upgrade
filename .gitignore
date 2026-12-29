@@ -1,0 +1,14 @@
+# 交叉编译/依赖目录（本插件零构建，正常不进仓库）
+node_modules/
+
+# 运行期产物（插件真正的数据目录在 %USERPROFILE%\.dsh\dsh-auto-upgrade\，此处为仓库内兜底忽略）
+restart-report.txt
+*.log
+state.json
+pending.json
+worker-plan.json
+upgrade-result.json
+rollback-result.json
+
+# 历史备份
+version/
